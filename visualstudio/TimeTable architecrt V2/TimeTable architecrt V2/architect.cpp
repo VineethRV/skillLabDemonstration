@@ -1,0 +1,711 @@
+#include<iostream>
+#include<string>
+#include<vector>
+#include<fstream>
+#include"includes.h"
+#include"initializer_list"
+using namespace std;
+class section {
+    public:
+        int name;
+        std::vector<teacher> allTeachers;
+        std::vector<string> coreTeachers;
+        std::vector<subject> coreSubjects;
+        void addCore(string Teacher, subject Subject);
+
+
+        std::vector<std::vector<string>> labTeachers;
+        std::vector<subject> labSubjects;
+        std::vector<int> noOfLabs;
+        std::vector<int> noTeachersPerLab;
+        void addLab(vector<string> teacherList, subject Subject, int noLabs, int noTeachersLab);
+        //make a vector type list of the names of teachers who can take the subject. then pass a subject object to the function
+        //third parameter is how many lab rooms do you need per session Last is how many teachers you need per lab
+
+        std::vector<room> allRooms;
+        std::vector<std::string> defaultRooms;
+        std::vector<std::vector<std::string>> timeTable;
+        std::vector<std::vector<std::string>> teacherTable;
+        std::vector<std::vector<std::string>> roomTable;
+
+        void block(int i, int j, std::string Teacher, std::string Subject);
+        void makeTIMETABLE();
+        void showTimeTable();
+        void showTeacherTable();
+        section() {
+            vector<string> deff = { "f","f","f","f","f","f" };
+            vector<string> defNA = { "NA","NA","NA","NA","NA","NA" };
+            for (int i = 0;i < days;i++) {
+                timeTable.push_back(deff);
+                teacherTable.push_back(deff);
+                roomTable.push_back(defNA);
+                bfactor.push_back(0);
+            }
+        }
+
+        bool error_;
+        string errorMessage;
+        int _intersections;// a variable reserved for th enext function. the fucntion will alter this number 
+        //and change it to how many intersections it has found
+        //returns a vector of vector of bools. 0 represents all the timetables are free at that period,day. 
+        //1 represents not all are free
+    private:
+        vector<int> bfactor;
+        vector<vector<string>> returnCombinations(vector<string> comb, int required);
+        vector<vector<bool>> findIntersection(std::vector<vector<vector<bool>>> inputs, std::vector<std::vector<std::string>> def = {});
+        room& returnRoom(std::string name);
+        teacher& returnTeacher(std::string inp);
+        subject& returnSubject(std::string inp);
+        vector<vector<int>> findWeightageLab(vector < vector<bool>> inp,vector<teacher> teachers);//fucntion returns a matrix of weightAge for each intersection. 
+        vector<vector<int>> findWeightageCore(vector < vector<bool>> inp, teacher teachers);//fucntion returns a matrix of weightAge for each intersection.
+};
+void section::addCore(string Teacher, subject Subject) {
+    coreTeachers.push_back(Teacher);
+    coreSubjects.push_back(Subject);
+}
+void section::block(int i, int j, std::string Teacher, std::string Subject) {
+    timeTable[i][j] = Teacher;
+    teacherTable[i][j] = Subject;
+}
+room& section::returnRoom(std::string name) {
+    error_ = false;
+    for (int i = 0;i < allRooms.size();i++) {
+        if (allRooms[i].name == name) {
+            return allRooms[i];
+        }
+    }
+    error_ = true;
+    return allRooms[allRooms.size() - 1];
+}
+teacher& section::returnTeacher(std::string inp) { 
+    error_ = false;
+    for (int i = 0;i < allTeachers.size();i++) {
+        if (allTeachers[i].name == inp) {
+            return allTeachers[i];
+        }
+    }
+    error_ = true;
+    return allTeachers[allTeachers.size() - 1];
+}
+subject& section::returnSubject(std::string inp) {
+    error_ = false;
+    for (int i = 0;i < coreSubjects.size();i++) {
+        if (coreSubjects[i].name == inp) {
+            return coreSubjects[i];
+        }
+    }
+    for (int i = 0;i < labSubjects.size();i++) {
+        if (labSubjects[i].name == inp) {
+            return labSubjects[i];
+        }
+    }
+    error_ = true;
+    return coreSubjects[coreSubjects.size() - 1];
+}
+void section::showTimeTable() {
+    cout << "\nTimeTable:\n ";
+    for (auto a : timeTable) {
+        for (auto period : a) {
+            cout << period << "   ";
+        }
+        cout << endl;
+    }
+}
+void section::showTeacherTable() {
+    cout << "\nTacherTable:\n ";
+    for (auto a : teacherTable) {
+        for (auto period : a) {
+            cout << period << "   ";
+        }
+        cout << endl;
+    }
+}
+void section::addLab(vector<string> teacherList, subject Subject, int noLabs, int noTeachersLab) {
+    labTeachers.push_back(teacherList);
+    labSubjects.push_back(Subject);
+    noOfLabs.push_back(noLabs);
+    noTeachersPerLab.push_back(noTeachersLab);
+}
+
+//pass parameters as findInttersection({t1,t2,t3,t4},timeTableofStrings);t1 t2 t3 t4 are boolean datatype timetables. last paramm is optional
+vector<vector<bool>> section::findIntersection(std::vector<vector<vector<bool>>> inputs,std::vector<std::vector<std::string>> def) {
+    std::vector<std::vector<bool>> output;//return type is a vector of vector of booleans
+    std::vector<std::vector<int>> temp;//tempetrory vector that stores number of intersections
+    _intersections = 0;
+    for (int i = 0;i < days;i++) {//making a days*periods matrix
+        vector<int>tempp;
+        for (int j = 0;j < periods;j++) {
+            tempp.push_back(0);
+        }
+        temp.push_back(tempp);
+    }
+
+    for (vector<vector<bool>> each : inputs) {//incrementing when timetable free
+        for (int i = 0;i < each.size();i++) {
+            for (int j = 0;j < each[i].size();j++) {
+                temp[i][j] += !each[i][j];
+            }
+        }
+    }
+
+    for (int i = 0;i < days;i++) {
+        vector<bool>tempp;
+        bool alloted=0;
+        for (int j = 0;j < periods;j++) {
+            tempp.push_back(!(temp[i][j] / inputs.size()));
+            if (!alloted && !tempp[tempp.size()-1]) {
+                _intersections += (temp[i][j] / inputs.size());
+                alloted = 1;
+            }
+        }
+        output.push_back(tempp);
+    }
+    if (def.size()) {
+        for (int i = 0;i < days;i++) {
+            for (int j = 0;j < periods;j++) {
+                if (!output[i][j]) {
+                    if (def[i][j] != "f") {
+                        output[i][j] = 1;
+                    }
+                }
+            }
+        }
+    }
+    return output;
+}
+
+//a function that returns all possible 'required' number of combinations from the vector of teacghers. designed for finding all possible lab allotments.
+vector<vector<string>> section::returnCombinations(vector<string> comb, int required) {
+    vector<vector<string>> sols;
+    vector<int>ptrs;
+    //making the inital state of the ptrs array. 
+    for (int i = 0;i < required;i++) {
+        ptrs.push_back(i);
+    }
+    bool trigger = 1;
+    while (trigger) {
+        //this part is adding the combination to the total liost of combination
+        vector<string> temp;
+        temp.push_back(comb[ptrs[0]]);
+        for (int i = 1;i < required;i++) {
+            temp.push_back(comb[ptrs[i]]);
+        }
+        sols.push_back(temp);
+        ptrs[required - 1]++;
+        //the following part is checking if the combination is valid after increment.
+        for (int i = required - 1;i >= 0;i--) {
+            if (ptrs[i] == comb.size() - (required - i - 1)) {
+                if (i == 0) {
+                    trigger = false;
+                    break;
+                }
+                ptrs[i - 1]++;
+            }
+        }
+        //fixing the combination if not valid
+        for (int i = required - 1;i >= 0;i--) {
+            if (ptrs[i] == comb.size() - (required - i - 1)) {
+                if (i == 0) {
+                    trigger = false;
+                    break;
+                }
+                for (int j = i;j < required;j++) {
+                    ptrs[j] = ptrs[j - 1] + 1;
+                }
+            }
+        }
+    }
+    return sols;
+}
+//a function that scores each period based on how free a teacher is on that particular time.
+vector<vector<int>> section::findWeightageLab(vector<vector<bool>> inp, vector<teacher> teachers) {
+    int busyFactor = 10;
+    int freeFactor = 25;//2 factors that determine the score alloted to subject. busy factor is addded if teacher is either busy before or after the period. freefactor if teacher is free
+    vector<vector<int>> ans;
+    int baseFactor = 5;//this factor is added to all the subjects, it helps in choosing teachers that are already free over the others.
+    //make a days*periods empty matrix
+    for (int i = 0;i < days;i++) {
+        vector<int> temp;
+        for (int j = 0;j < periods;j++) {
+            temp.push_back(0);
+        }
+        ans.push_back(temp);
+    }
+    //filter the timetable, keep only 1s where 2 periods are free simultaneously
+    for (auto& a : inp) {
+        for (int j = 0;j < a.size();j += 2) {
+            if (!a[j]) {
+                if (a[j + 1]) {
+                    a[j] = 1;
+                }
+            }
+            else {
+                a[j + 1] = 1;
+            }
+        }
+    }
+    int base = 0;
+    for (auto teach : teachers) {
+        for (auto day : teach.timeTable) {
+            for (auto period : day) {
+                if (!period) {
+                    base += baseFactor;
+                }
+            }
+        }
+    }
+    //scoring section 
+    //iterate through each day and period. then iterate thourgh each teacher 
+    for (int j = 0;j < inp.size();j++) {
+        for (int i = 0;i < inp[j].size();i += 2) {
+            int score = 0;
+            if (!inp[j][i]) {
+                for (int k = 0;k < teachers.size();k++) {
+                    //if teacher is free before add freeFactor. else add busy factor.
+                    if (i > 1) {
+                        if (teachers[k].timeTable[j][i - 1]) {
+                            score += busyFactor;
+                        }
+                        else {
+                            score += freeFactor;
+                        }
+                    }
+                    else {
+                        score += freeFactor;
+                    }
+                    //if teacher is free after add freeFactor. else add busy factor
+                    if (i < 4) {
+                        if (teachers[k].timeTable[j][i + 2]) {
+                            score += busyFactor;
+                        }
+                        else {
+                            score += freeFactor;
+                        }
+                    }
+                    else {
+                        score += freeFactor;
+                    }
+                }
+                score -= bfactor[j];
+                score += base;
+                ans[j][i] = score;
+                ans[j][i + 1] = score;
+            }
+        }
+    }
+    return ans;
+}
+vector<vector<int>> section::findWeightageCore(vector<vector<bool>> inp, teacher teachers) {
+    int busyFactor = 10;
+    int freeFactor = 25;//2 factors that determine the score alloted to subject. busy factor is addded if teacher is either busy before or after the period. freefactor if teacher is free
+    vector<vector<int>> ans(6,vector<int>(6,0));
+    int baseFactor = 5;//this factor is added to all the subjects, it helps in choosing teachers that are already free over the others.
+    
+    int base = 0;
+    for (auto day : teachers.timeTable) {
+        for (auto period : day) {
+            if (!period) {
+                base += baseFactor;
+            }
+        }
+    }
+    //scoring section 
+    //iterate through each day and period. then iterate thourgh each teacher 
+    for (int j = 0;j < inp.size();j++) {
+        for (int i = 0;i < inp[j].size();i += 1) {
+            int score = 0;
+            if (!inp[j][i]) {
+                //if teacher is free before add freeFactor. else add busy factor.
+                if (i > 0) {
+                    if (teachers.timeTable[j][i - 1]) {
+                        score += busyFactor;
+                    }
+                    else {
+                        score += freeFactor;
+                    }
+                }
+                else {
+                    score += freeFactor;
+                }
+                //if teacher is free after add freeFactor. else add busy factor
+                if (i < 5) {
+                    if (teachers.timeTable[j][i + 1]) {
+                        score += busyFactor;
+                    }
+                    else {
+                        score += freeFactor;
+                    }
+                }
+                else {
+                    score += freeFactor;
+                }
+                score -= bfactor[j];
+                score -= 5 * i;
+                score += base;
+                ans[j][i] = score;
+            }
+        }
+    }
+    return ans;
+}
+void section::makeTIMETABLE() {
+    //alloting labs
+    for (int i = 0;i < labTeachers.size();i++) {
+        vector<vector<string>> allCombsTeachers = returnCombinations(labTeachers[i],noOfLabs[i]* noTeachersPerLab[i]);
+        vector<vector<string>> allCombsRooms = returnCombinations(labSubjects[i].rooms, noOfLabs[i]);
+        vector<vector<vector<string>>> allCombs;
+        vector<vector<vector<int>>> interSectionList;
+        vector<int> score;
+        //make all possible combinations of teachers, rooms. allCombs is a vector of vector of vector of strings. it holds in a format like: [[[teacher combination1],[roomcombination1]],[[teacher combination2],[roomcombination2]]...]
+        for (auto a : allCombsTeachers) {
+            for (auto b : allCombsRooms) {
+                vector<vector<string>> temp;
+                temp.push_back(a);
+                temp.push_back(b);
+                allCombs.push_back(temp);
+            }
+        }
+        //pushing all the intersections of timetables in order
+        for (auto comb : allCombs) {
+            vector<teacher> teachers;
+            vector<room> rooms;
+            vector<vector<vector<bool>>> timeTables;
+            for (auto teachersString : comb[0]) {
+                teachers.push_back(returnTeacher(teachersString));
+                timeTables.push_back(teachers[teachers.size() - 1].timeTable);
+            }
+            for (auto roomsString : comb[1]) {
+                rooms.push_back(returnRoom(roomsString));
+                timeTables.push_back(rooms[rooms.size() - 1].timeTable);
+            }
+            vector<vector<bool>> intersection = findIntersection(timeTables, timeTable);
+            int intersectionCount = 0;
+            for (auto day : intersection) {
+                for (auto period : day) {
+                    cout << period << "  ";
+                }
+                cout << "\n";
+            }
+            for (auto day : intersection) {
+                for (int k = 0;k<day.size();k+=2) {
+                    if (!day[k]&&!day[k+1]) {
+                        intersectionCount++;
+                        break;
+                    }
+                }
+            }
+            cout << "\n";
+            if (intersectionCount >= labSubjects[i].credits) {
+                vector<vector<int>> intersectionScore = findWeightageLab(intersection, teachers);
+                interSectionList.push_back(intersectionScore);
+                //search best credits number of scores.
+                vector<int> tops(labSubjects[i].credits,0);
+                for (int f = 0;f < days;f++) {
+                    for (int g = 0;g < periods;g++) {
+                        for (int l = tops.size() - 1;l >= 0;l--) {
+                            if (intersectionScore[f][g] > tops[l]) {
+                                tops[l] = intersectionScore[f][g];
+                                break;
+                            }
+                        }
+                    }
+                }
+                int sum = 0;
+                for (auto a:tops) {
+                    sum += a;
+                }
+                score.push_back(sum);
+            }
+            //intersections less than credits
+            else{
+                vector<int> temp(6, 1);
+                vector<vector<int>> ans(6, vector<int>(6, 1));
+                //make a days*periods empty matrix
+                interSectionList.push_back(ans);
+                score.push_back(-1);
+            }
+        }
+        //finding the best possible combination. adding all the factors index referes to the combination
+        int index = 0;
+        int indexScore = -1;
+        for (int f = 0;f<score.size();f++) {
+            if (score[f] > indexScore) {
+                indexScore = score[f];
+                index = f;
+            }
+        }
+        cout << "index: " << index << " indexscore " << indexScore<<"\n";
+        //if credits satisfied
+        if (indexScore != -1) {
+            //here allotment starts
+            int credCount = labSubjects[i].credits;
+            //coming back here if credits not satisfied
+        repeatLt:
+            //find best credits number of intersections
+            vector<int> tops(credCount, 0);
+            for (int f = 0;f < days;f++) {
+                for (int g = 0;g < periods;g++) {
+                    if (interSectionList[index][f][g] == -1) {
+                        break;
+                    }
+                    for (int l = tops.size() - 1;l >= 0;l--) {
+                        if (interSectionList[index][f][g] > tops[l]) {
+                            for (int f = 1;f <= l;f++) {
+                                tops[f - 1] = tops[f];
+                            }
+                            tops[l] = interSectionList[index][f][g];
+                            g++;
+                            break;
+                        }
+                    }
+                }
+            }
+            //iterate through each period
+            for (int k = 0;k < days;k++) {
+                int highest = 0, highestindex=0;
+                //find the highest value in the day
+                for (int l = 0;l < periods;l++) {
+                    if (highest < interSectionList[index][k][l]) {
+                        highest = interSectionList[index][k][l];
+                        highestindex = l;
+                    }
+                    if (interSectionList[index][k][l] == -1) {
+                        break;
+                    }
+                }
+                //if highest is in top 'credits' rank
+                if (highest >= tops[0] && credCount) {
+                    //assgign timetable name
+                    timeTable[k][highestindex] = labSubjects[i].name;
+                    timeTable[k][highestindex + 1] = labSubjects[i].name;
+                    string teacherString;
+                    string roomString;
+                    //making teacher and room string a,b,c,d format
+                    for (auto teachers : allCombs[index][0]) {
+                        teacherString += teachers + " , ";
+                    }
+                    for (auto rooms : allCombs[index][1]) {
+                        roomString += rooms + " , ";
+                    }
+                    //assignment
+                    teacherTable[k][highestindex] = teacherString;
+                    teacherTable[k][highestindex + 1] = teacherString;
+                    roomTable[k][highestindex] = roomString;
+                    roomTable[k][highestindex + 1] = roomString;
+                    //assignements of particul;ar teacher and room
+                    for (auto teachers : allCombs[index][0]) {
+                        teacher t = returnTeacher(teachers);
+                        t.timeTable[k][highestindex] = 1;
+                        t.timeTable[k][highestindex + 1] = 1;
+                        t.timeTableName[k][highestindex] = name;
+                        t.timeTableName[k][highestindex + 1] = name;
+                    }
+                    for (auto rooms : allCombs[index][0]) {
+                        room r = returnRoom(rooms);
+                        r.timeTable[k][highestindex] = 1;
+                        r.timeTable[k][highestindex + 1] = 1;
+                        r.timeTableName[k][highestindex] = name;
+                        r.timeTableName[k][highestindex + 1] = name;
+                    }
+                    //decrease the factors to reduce prefereence of allotment on same time again
+                    for (int j = 0;j < days;j++) {
+                        interSectionList[index][j][highestindex] /=2;
+                        interSectionList[index][j][highestindex + 1] /=2;
+                    }
+                    //convert thew period to -1 to prevent further allotment on the same day.
+                    interSectionList[index][k][0] = -1;
+                    //reduce commacount
+                    credCount--;
+                }
+            }
+            if (credCount) {
+                goto repeatLt;//repeat from ranking process.
+            }
+        }
+        else {
+            errorMessage += "oops! collision occured when alloting " + labSubjects[i].name+"  \n";
+        }
+    }
+    //find preferred clasroom
+    vector<int> scoreRoom;
+    for (auto currClass:defaultRooms) {
+        int score=0;
+        room curr = returnRoom(currClass);
+        for (auto day : curr.timeTable) {
+            for (auto period : day) {
+                if (!period) {
+                    score++;
+                }
+            }
+        }
+        scoreRoom.push_back(score);
+    }
+    //searching for a default room
+    int highestR = 0,highestindexR=-1;
+    for (int i = 0;i < scoreRoom.size();i++) {
+        if (scoreRoom[i] > highestR) {
+            highestR = scoreRoom[i];
+            highestindexR = i;
+        }
+    }
+    room defaultRoom;
+    if (highestindexR != -1) {
+        defaultRoom = returnRoom(defaultRooms[highestindexR]);
+    }
+    else {
+        errorMessage += "no default rooms allocated.  \n";
+        cout << "hmm";
+    }
+    //coreteachers allocation
+    for (int subjects = 0;subjects < coreSubjects.size();subjects++) {
+        teacher currTeacher = returnTeacher(coreTeachers[subjects]);
+        subject currSubject = coreSubjects[subjects];
+        cout << "\ncurrent: " << currSubject.name<<"\n";
+        vector<string>currDefaultRooms = defaultRooms;
+        if (currSubject.rooms[0]=="0") {//check if subject has defult rooms
+            if (highestindexR != -1) {//checking if room is alloted
+                vector<vector<vector<bool>>> temp = { currTeacher.timeTable,defaultRoom.timeTable };
+                vector<vector<bool>> intersectionTable = findIntersection(temp, timeTable);
+                for (auto d : intersectionTable) {
+                    for (auto p : d) {
+                        cout << p << "   ";
+                    }
+                    cout << "\n";
+                }
+                if(_intersections>=currSubject.credits){
+                    vector<vector<int>> scoredTable=findWeightageCore(intersectionTable,currTeacher);//get scored table to choose optimal period
+                    int credCount = currSubject.credits;
+                    //coming back here if credits not satisfied
+                repeatCt:
+                    //find best credits number of intersections
+                    cout << endl;
+                    for (auto a : scoredTable) {
+                        for (auto v : a) {
+                            cout << v << "   ";
+                        }
+                        cout << "\n";
+                    }
+                    vector<int> tops(credCount, 0);
+                    for (int f = 0;f < days;f++) {
+                        for (int g = 0;g < periods;g++) {
+                            if (scoredTable[f][g] == -1) {
+                                break;
+                            }
+                            for (int l = tops.size() - 1;l >= 0;l--) {
+                                if (scoredTable[f][g] > tops[l]) {
+                                    for (int f = 1;f <= l;f++) {
+                                        tops[f - 1] = tops[f];
+                                    }
+                                    tops[l] = scoredTable[f][g];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    //iterate through each period
+
+                    for (int k = 0;k < days;k++) {
+                        int highest = -1, highestindex = 0;
+                        //find the highest value in the day
+                        for (int l = 0;l < periods;l++) {
+                            if (highest < scoredTable[k][l]) {
+                                highest = scoredTable[k][l];
+                                highestindex = l;
+                            }
+                            if (scoredTable[k][l] == -1) {
+                                break;
+                            }
+                        }
+                        // if highest is in top 'credits' rank
+                        if (highest >= tops[0] && credCount && highest!=-1) {
+                            timeTable[k][highestindex] = coreSubjects[subjects].name;
+                            teacherTable[k][highestindex] = currTeacher.name;
+                            roomTable[k][highestindex] = defaultRoom.name;
+                            currTeacher.timeTable[k][highestindex] = 1;
+                            currTeacher.timeTableName[k][highestindex] =name;
+                            defaultRoom.timeTable[k][highestindex] = 1;
+                            defaultRoom.timeTableName[k][highestindex] = name;
+                            for (int j = 0;j < days;j++) {
+                                if (scoredTable[j][highestindex] != -1) {
+                                    scoredTable[j][highestindex] /= 2;
+                                }
+                            }
+                            //convert thew period to -1 to prevent further allotment on the same day.
+                            scoredTable[k][0] = -1;
+                            //reduce commacount
+                            credCount--;
+                        }
+                    }
+                    if (credCount) {
+                        goto repeatCt;//repeat from ranking process.
+                    }
+                }
+                else {
+                    cout << "collision aithu";
+
+                }
+            }
+        }
+        else {
+            currDefaultRooms = currSubject.rooms;
+            cout << "defaults untu";
+        }
+    }
+}
+
+int main() {
+    fstream fileio;
+    section s;
+    fileio.open("storage/room.csv");
+    if (fileio.is_open()) {
+        cout << "open";
+        while (!fileio.eof()) {
+            room temp;
+            string inp;
+            fileio >> inp;
+            temp.readData(inp);
+            s.allRooms.push_back(temp);
+        }
+    }
+    else {
+        cout << "error1";
+    }
+    fileio.close();
+    fileio.open("storage/teacher.csv");
+    if (fileio.is_open()) {
+        cout << "\nopen";
+        while (!fileio.eof()) {
+            teacher temp;
+            string inp;
+            fileio >> inp;
+            temp.readData(inp);
+            s.allTeachers.push_back(temp);
+        }
+    }
+    else {
+        cout << "error2";
+    }
+    fileio.close();
+    fileio.open("storage/subject.csv");
+    if (fileio.is_open()) {
+        cout << "open";
+        subject t,t2;
+        string inp;
+        fileio >> inp;
+        fileio >> inp;
+        t.readData(inp);
+        s.defaultRooms.push_back(s.allRooms[0].name);
+        s.addCore(s.allTeachers[0].name, t);
+        fileio >> inp;
+        t2.readData(inp);
+        s.defaultRooms.push_back(s.allRooms[1].name);
+        s.addCore(s.allTeachers[1].name, t2);
+    }
+    fileio.close();
+    s.name = 12345;
+    s.makeTIMETABLE();
+    s.showTimeTable();
+    s.showTeacherTable();
+   
+}
