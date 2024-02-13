@@ -1,0 +1,14 @@
+﻿  architect.cpp
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(126,13): warning C4129: 'R': unrecognized character escape sequence
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(168,47): warning C4267: '+=': conversion from 'size_t' to 'int', possible loss of data
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(416,36): warning C4267: 'initializing': conversion from 'size_t' to 'int', possible loss of data
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(462,32): warning C4267: 'initializing': conversion from 'size_t' to 'int', possible loss of data
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(600,40): warning C4267: 'initializing': conversion from 'size_t' to 'int', possible loss of data
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(635,69): warning C4244: '/=': conversion from 'double' to '_Ty', possible loss of data
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(635,69): warning C4244:         with
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(635,69): warning C4244:         [
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(635,69): warning C4244:             _Ty=int
+C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\TimeTable architecrt V2\architect.cpp(635,69): warning C4244:         ]
+  room.cpp
+  Generating Code...
+  TimeTable architecrt V2.vcxproj -> C:\Users\asus\Desktop\Codes\visualstudio\TimeTable architecrt V2\x64\Debug\TimeTable architecrt V2.exe

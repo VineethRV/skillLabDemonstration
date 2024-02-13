@@ -103,8 +103,9 @@ subject& section::returnSubject(std::string inp) {
     error_ = true;
     return coreSubjects[coreSubjects.size() - 1];
 }
+
 void section::showTimeTable() {
-    cout << "\nTimeTable:\n ";
+    cout << "\ntimetable:\n ";
     for (auto a : timeTable) {
         for (auto period : a) {
             cout << period << "   ";
@@ -113,7 +114,7 @@ void section::showTimeTable() {
     }
 }
 void section::showTeacherTable() {
-    cout << "\nTacherTable:\n ";
+    cout << "\ntachertable:\n ";
     for (auto a : teacherTable) {
         for (auto period : a) {
             cout << period << "   ";
@@ -162,9 +163,9 @@ vector<vector<bool>> section::findIntersection(std::vector<vector<vector<bool>>>
         vector<bool>tempp;
         bool alloted=0;
         for (int j = 0;j < periods;j++) {
-            tempp.push_back(!(temp[i][j] / inputs.size()));
+            tempp.push_back(!(temp[i][j] / (inputs.size())));
             if (!alloted && !tempp[tempp.size()-1]) {
-                _intersections += (temp[i][j] / inputs.size());
+                _intersections += (temp[i][j] / (inputs.size()));
                 alloted = 1;
             }
         }
@@ -504,14 +505,14 @@ void section::makeTIMETABLE() {
                     roomTable[k][highestindex + 1] = roomString;
                     //assignements of particul;ar teacher and room
                     for (auto teachers : allCombs[index][0]) {
-                        teacher t = returnTeacher(teachers);
+                        teacher& t = returnTeacher(teachers);
                         t.timeTable[k][highestindex] = 1;
                         t.timeTable[k][highestindex + 1] = 1;
                         t.timeTableName[k][highestindex] = name;
                         t.timeTableName[k][highestindex + 1] = name;
                     }
                     for (auto rooms : allCombs[index][0]) {
-                        room r = returnRoom(rooms);
+                        room& r = returnRoom(rooms);
                         r.timeTable[k][highestindex] = 1;
                         r.timeTable[k][highestindex + 1] = 1;
                         r.timeTableName[k][highestindex] = name;
@@ -557,16 +558,11 @@ void section::makeTIMETABLE() {
             highestindexR = i;
         }
     }
-    room defaultRoomP,defaultRoom;
-    if (highestindexR != -1) {
-        defaultRoomP = returnRoom(defaultRooms[highestindexR]);
-    }
-    else {
-        errorMessage += "no default rooms allocated.  \n";
-    }
+    room& defaultRoomP = returnRoom(defaultRooms[highestindexR]);
+    room& defaultRoom = returnRoom(defaultRooms[highestindexR]);
     //coreteachers allocation
     for (int subjects = 0;subjects < coreSubjects.size();subjects++) {
-        teacher currTeacher = returnTeacher(coreTeachers[subjects]);
+        teacher &currTeacher = returnTeacher(coreTeachers[subjects]);
         subject currSubject = coreSubjects[subjects];
         cout << "\ncurrent: " << currSubject.name<<"\n";
         vector<string>currDefaultRooms = defaultRooms;
@@ -655,6 +651,7 @@ void section::makeTIMETABLE() {
                     vector<vector<vector<bool>>> temp = { returnTeacher(coreTeachers[subjects]).timeTable };
                     findIntersection(temp, timeTable);
                     if (_intersections >= coreSubjects[subjects].credits) {
+                        //single room cant hold everything
                         //fist stage. allot as much as possible in defaulroom
                         temp.push_back(defaultRoom.timeTable);
                         int credCount = currSubject.credits;
@@ -733,7 +730,8 @@ void section::makeTIMETABLE() {
                         }
                     }
                     else {
-                        cout << "teaschers fucked";
+                        //teachers fucked.
+
                     }
                 }
             }
@@ -744,7 +742,7 @@ void section::makeTIMETABLE() {
             vector<int> scoreRoom;
             for (auto currClass : currDefaultRooms) {
                 int score = 0;
-                room curr = returnRoom(currClass);
+                room& curr = returnRoom(currClass);
                 for (auto day : curr.timeTable) {
                     for (auto period : day) {
                         if (!period) {
@@ -817,6 +815,10 @@ int main() {
         t.readData(inp);
         s.defaultRooms.push_back(s.allRooms[0].name);
         s.addCore(s.allTeachers[0].name, t);
+        fileio >> inp;
+        t2.readData(inp);
+        s.defaultRooms.push_back(s.allRooms[1].name);
+        s.addCore(s.allTeachers[0].name, t2);
     }
     fileio.close();
     s.name = 12345;
